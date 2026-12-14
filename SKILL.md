@@ -13,6 +13,22 @@ description: 设计现代、功能导向、信息密度合理的 Web UI。当任
 
 ---
 
+## 设计风格（Style）
+
+**没有指定风格时，默认 LiquidGlass** —— https://liquidglass.onemorethink.dev/llms.txt
+
+动手前先读这份文档；做整屏（编辑器、仪表盘、设置页）还必须读 https://liquidglass.onemorethink.dev/docs/layout.md，它定义了这类页面的骨架与自检项。
+
+- **安装用原文，不自己实现**：按文档用 shadcn CLI 安装并固定版本（如 `shadcn@4.24.1`），不要 `@latest`；或从源码仓库原样复制组件文件。绝不重写、移植或「简化」引擎与着色器——观感取决于那套常量。
+- **只通过文档暴露的 props 与类名定制**：`className`、`bg-*`、`text-*`、`--glass-tint`，以及每行统一的 `size`。
+- **玻璃给控件，不给面板**：侧栏、inspector、内容区是普通元素加自己的背景与边框；`GlassCard` 只用来托少数内容，不做布局盒子。
+- **前提**：React 19、Tailwind CSS v4、`@/` 别名；该 kit 不含图标，需自备图标集（文档示例用 Hugeicons，任何内联 SVG 均可）。
+- **一屏一个 GlassActionButton**，留给这一屏存在的那一个动作；其余操作用 GlassButton、GlassButtonGroup 或 menu。
+
+用户点名了其他风格（如 m3e / M3 Expressive）时，按指定风格做，不和 LiquidGlass 混搭；项目已有 token、组件库与视觉语言时，沿用项目那一套。默认值只补「什么都没指定」的空缺。
+
+---
+
 ## 一、三条不可妥协的底线
 
 1. **信息密度是设计出来的，不是堆出来的**。每一屏都有主次：一个主视觉/主任务，一圈支撑信息，一组低频操作。密度均匀 = 没有重点 = 没人看。
@@ -38,19 +54,19 @@ description: 设计现代、功能导向、信息密度合理的 Web UI。当任
 
 ### 字体栈与加载
 
-无衬线字体用 SF Pro SC，等宽字体用 JetBrains Mono。
+无衬线字体用 PingFang，等宽字体用 JetBrains Mono。
 
 ```css
 @font-face {
-  font-family: "SF Pro SC";
-  src: url("https://www.apple.com.cn/wss/fonts/SF-Pro-SC/v1/PingFangSC-Regular.woff2") format("woff2");
+  font-family: "PingFang";
+  src: url("https://cdn.jsdelivr.net/gh/wpy030414/PingFang/PingFang-Regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: "SF Pro SC";
-  src: url("https://www.apple.com.cn/wss/fonts/SF-Pro-SC/v1/PingFangSC-Semibold.woff2") format("woff2");
-  font-weight: 600;
+  font-family: "PingFang";
+  src: url("https://cdn.jsdelivr.net/gh/wpy030414/PingFang/PingFang-Bold.woff2") format("woff2");
+  font-weight: 700;
   font-display: swap;
 }
 @font-face {
@@ -61,19 +77,13 @@ description: 设计现代、功能导向、信息密度合理的 Web UI。当任
 }
 @font-face {
   font-family: "JetBrains Mono";
-  src: url("https://resources.jetbrains.com/storage/jetbrains-mono/v2.304/webfonts/JetBrainsMono-Medium.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: "JetBrains Mono";
   src: url("https://resources.jetbrains.com/storage/jetbrains-mono/v2.304/webfonts/JetBrainsMono-Bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 
 :root {
-  --font-sans: "SF Pro SC";
+  --font-sans: "PingFang";
   --font-mono: "JetBrains Mono";
 }
 
@@ -144,14 +154,38 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
 
 ## 六、布局与信息架构（Layout）
 
-- **首屏即任务**：主任务（主按钮、主表单、主数据）在首屏可见，无需滚动。
-- **区域划分**：顶栏（导航 + 全局操作）、侧栏（次级导航）、主区（内容）、可选的详情面板或底部操作栏。每块职责单一。
-- **三种常见骨架**：
-  - **工作台**：左侧导航 + 主区卡片网格 + 顶部筛选条，适合管理/仪表盘。
-  - **列表-详情**：左列表右详情，适合消息、条目、工单。
-  - **单任务焦点**：居中窄栏 + 底部主操作，适合表单、引导、结账。
-- **分组靠邻近与层级**，不要靠给每个卡片加标题和小字说明。卡片本身是一种分组，别再在卡片里套卡片。
-- **空状态是一个设计机会**：说明为什么空 + 给出下一步操作的按钮，而不是一句「暂无数据」。
+布局真正决定的是：**哪些东西值得常驻，哪些该退到一次操作之后**。现代应用的外壳就那几件——侧栏、顶栏、tabbar/island、详情面板——但按任务挑选，不要凑齐。外壳负责「去哪」，面板负责「看什么」，popover 与 menu 负责「还能做什么」。
+
+### 外壳
+
+- **侧栏（sidebar）**：装目的地（模块/空间），不装当前页面里的动作。宽屏常驻，可折成图标轨，hover/focus 时用 tooltip 或 popover 露出子项；窄屏收进抽屉。当前项靠背景 + 字重标记，不要给每项都配彩色图标底。
+- **顶栏**：装「你在哪」（标题/面包屑）+ 全局能力（搜索、命令入口、通知、账户）。别在这里重复侧栏的导航，也别留一段空白把它劈成两半。
+- **Tabbar / 底部岛（island）**：装同一空间里的视图或模式，移动端则是拇指可达的目的地。选中状态用滑动的 pill/lens 指示器，不要给每个 tab 加边框；超过 5 个就该换成侧栏或 select。
+- **详情面板 / inspector**：放当前选中项的属性与操作，可收起给主区让位。主区永远不能被它挤成一条缝。
+- **外壳不滚，面板各自滚**：`h-dvh` + `grid-rows-[auto_minmax(0,1fr)]`，每栏 `min-h-0 overflow-auto`。面板随内容提前结束、下面留个洞，是最容易露怯的粗糙感。
+
+### 把操作收到该在的层级
+
+**高频一次点击可及，中低频进 popover，低频进行内 `⋯` menu，全局操作进命令面板（⌘K）。** 平铺的按钮越多，主任务越不显眼。
+
+- 对整行/整项的操作收进 `⋯`，与某个字段的局部操作分开，不要混进同一个菜单。
+- 筛选、排序、显示设置做成 popover 或 select，而不是常驻一整行表单。
+- 破坏性与罕见操作沉到菜单底部，用分隔线隔开；菜单项带图标、快捷键提示和禁用态。
+- popover 装载上下文信息（详情、预览、快速编辑），menu 装载动作，二者别互换。
+
+### 常见骨架
+
+- **工作台 / 仪表盘**：侧栏 + 顶栏 + 主区栅格，筛选条只占一行，主指标最大。
+- **列表-详情**：中间列表 + 右侧详情，详情可折叠；靠间隙与背景差分栏，别三栏各套一张卡片。
+- **单任务焦点**：居中窄栏 + 底部主操作，周围全部退场。
+- **编辑器 / 多面板**：顶栏工具条 + 可调宽度的多栏 + 底部时间线或状态栏，每栏独立滚动。
+
+### 边界、密度与响应
+
+- 分组靠邻近、对齐与背景差；分割线少用，卡片不套卡片。
+- 桌面可以密（工具条 + 多栏 + 悬浮岛），移动必须疏（单列 + 底部操作条），次要动作收进 menu 或 sheet。
+- 首屏即任务：主任务（主按钮、主表单、主数据）首屏可见，无需滚动。
+- 空状态是设计机会：说明为什么空 + 给下一步按钮，而不是一句「暂无数据」。
 
 ---
 
@@ -161,6 +195,7 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
 
 - **shadcn/ui**（https://ui.shadcn.com/）：组件源码直接复制进项目，基于 Radix 无障碍原语，可深度定制，推荐用于需要长期维护的 Web 产品。
 - **ui-sdk.dev**：按需挑选，适合快速原型或轻量页面。
+- **LiquidGlass**：默认风格的玻璃控件，见上文「设计风格」；不要用普通组件仿制玻璃观感。
 
 实现要求：
 
@@ -182,6 +217,11 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
 - [ ] 是否用了紫色/青色的渐变、发光、blob 背景、emoji 当图标、居中大标题 + 副标题 + 两个按钮 + 三张特性卡这种落地页模板？
 - [ ] 按钮是否全是主色？每屏主操作是否只有 1 个？
 - [ ] 间距是否只有一种（全部 16px 或全部 24px）？组件内/组件间/区块间是否拉开了差距？
+- [ ] 所有操作是否都平铺在页面上？高频之外的是否收进了 popover / `⋯` menu / 命令面板？
+- [ ] 侧栏、顶栏、tabbar 是否各司其职，还是在重复同一套导航？
+- [ ] 外壳是否撑满视口（`h-dvh`）、各面板是否各自滚动，没有在底部留洞？
+- [ ] 主区是否被侧栏 + 详情面板挤到只剩一条缝？
+- [ ] 用了指定风格时，风格是否只落在控件层，面板与内容区仍是普通元素？
 - [ ] 圆角、阴影、边框是否在同类元素上一致？
 - [ ] 颜色是否只承担层级与状态语义？有装饰性颜色吗？
 - [ ] 浅底浅灰文字、无焦点环、disabled 与正常状态难分——三选一出现就修。
@@ -199,3 +239,4 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
 4. 键盘走一遍：焦点顺序合理、焦点可见、能完成主任务吗？
 5. 断网/慢速/报错时会怎样？状态是否都被设计过？
 6. 和产品里其他页面对照，token、组件行为、语气是否一致？
+7. 用了 LiquidGlass：是否按 layout.md 过了一遍——一行一个高度、玻璃按钮间距 ≥ 8px、每屏至多一个 GlassActionButton、玻璃只给控件？
