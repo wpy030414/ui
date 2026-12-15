@@ -19,6 +19,25 @@ description: 设计现代、功能导向、信息密度合理的 Web UI。当任
 
 动手前先读这份文档；做整屏（编辑器、仪表盘、设置页）还必须读 https://liquidglass.onemorethink.dev/docs/layout.md，它定义了这类页面的骨架与自检项。
 
+### 风格纯度：选定一套，贯彻到底
+
+风格是整体，不是可拼装的零件。一旦选定（默认 LiquidGlass），整个产品的**控件、布局、字体、图标、圆角、动效**都只说这一种语言——目标观感是「就像 macOS / iOS 原生 App」，而不是「Web 页面贴了几块玻璃」。
+
+**不混搭**：
+
+- 同一屏、同一组、同一个流程里，不出现第二套观感：玻璃组件旁边不摆 shadcn 默认按钮、Ant Design / MUI / M3 控件、手写 CSS 按钮或原生 `<select>` / checkbox。功能层要玻璃，就整组都用 kit 对应组件；kit 没有的控件用最朴素的 HTML 元素 + 项目 token，而不是再装一个设计系统或第三方「差不多」的玻璃实现。
+- 不混风格流派：LiquidGlass 不与玻璃拟态（backdrop-blur 卡片）、新拟态、Material 3 Expressive、Tahoe 之前的扁平 macOS 外观同框。
+
+**布局按 Apple HIG 设计，不按 Web 后台模板**：
+
+- 骨架是原生 App 的骨架：窗口顶部**通栏工具条**（标题，玻璃控件成组放在两侧或中部）、可选的**侧栏**（目的地列表，选中项为胶囊高亮）、移动端**底部悬浮岛**。内容在 chrome 之下滚动，滚到 chrome 下方时被它遮住/淡出——不是 Web 那种每块内容各占一行的顶栏，也不再在工具条下面放第二个页面 h1。
+- 用 Apple 的控件语言，不用 Web 的：分段用 `GlassTabs`（segmented control）而不是下划线 tab；选项用 `GlassMenu` / picker 而不是一排 radio 卡片；设置页用**分组列表**（grouped inset list：圆角组 + 组标题），不是带边框的卡片墙；弹层是居中的玻璃 sheet / dialog，行级操作收进 `⋯` menu 或 popover。
+- 苹果的尺度：工具条高 44–52px，控件高 28–36px，容器大圆角、控件全圆胶囊；正文 13–17px 为主，行高紧凑；间距 8 / 12 / 16，分组间距 24；一屏一个清晰层级（large title → 分组 → 行）。
+- 图标与颜色：SF 风格图标（如 Hugeicons，统一线宽），不用 emoji、不混图标集；系统蓝为唯一强调色，红 / 橙 / 绿只做语义；不用渐变与发光。
+- 交互按 HIG：hover / pressed 只做轻微透明度与缩放，动效 150–250ms ease-out，sheet 滑出、popover 带指向箭头；不做 Web 式全屏遮罩大弹窗。
+
+**自检**：把玻璃换成普通灰按钮，布局还像一个原生 macOS / iOS App 吗？如果它仍然像 Bootstrap 后台，那是布局没按 HIG，而不是玻璃加得不够。
+
 ### 默认风格下的用度：该用满，不滥用
 
 Liquid Glass 的边界不是审美偏好，而是它**属于哪一层**：它是悬浮在内容之上的**功能层**，只给控件与导航，不给内容。Apple HIG 的两句原话是这条线的来源——*Don't use Liquid Glass in the content layer*，*Use Liquid Glass effects sparingly… limit these effects to the most important functional elements*（https://developer.apple.com/design/human-interface-guidelines/materials#Liquid-Glass）。
@@ -48,7 +67,7 @@ Liquid Glass 的边界不是审美偏好，而是它**属于哪一层**：它是
 - **只通过文档暴露的 props 与类名定制**：`className`、`bg-*`、`text-*`、`--glass-tint`，以及每行统一的 `size`。
 - **前提**：React 19、Tailwind CSS v4、`@/` 别名；该 kit 不含图标，需自备图标集（文档示例用 Hugeicons，任何内联 SVG 均可）。
 
-用户点名了其他风格（如 m3e / M3 Expressive）时，按指定风格做，不和 LiquidGlass 混搭；项目已有 token、组件库与视觉语言时，沿用项目那一套。默认值只补「什么都没指定」的空缺。
+用户点名了其他风格（如 m3e / M3 Expressive）时，按指定风格做，不和 LiquidGlass 混搭——一次只选一种风格（见上文「风格纯度」）；项目已有 token、组件库与视觉语言时，沿用项目那一套。默认值只补「什么都没指定」的空缺。
 
 ---
 
@@ -246,6 +265,7 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
 - [ ] 主区是否被侧栏 + 详情面板挤到只剩一条缝？
 - [ ] 用了 LiquidGlass（默认或指定）时，玻璃是否只落在功能层（控件与导航），面板与内容区仍是普通元素？该玻璃的控件是否整组用满？
 - [ ] 有没有玻璃叠玻璃、每行/每张卡片一个玻璃按钮、把玻璃当装饰？把玻璃换成普通灰按钮，层级还立得住吗？
+- [ ] 风格是否纯一：有没有玻璃组件旁边摆着 shadcn / Ant / 手写按钮等第二套观感？整体骨架是否按 Apple HIG（通栏工具条、侧栏、分组列表、segmented control、sheet / popover），而不是 Web 后台模板？
 - [ ] 圆角、阴影、边框是否在同类元素上一致？
 - [ ] 颜色是否只承担层级与状态语义？有装饰性颜色吗？
 - [ ] 浅底浅灰文字、无焦点环、disabled 与正常状态难分——三选一出现就修。
