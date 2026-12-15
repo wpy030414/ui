@@ -19,11 +19,34 @@ description: 设计现代、功能导向、信息密度合理的 Web UI。当任
 
 动手前先读这份文档；做整屏（编辑器、仪表盘、设置页）还必须读 https://liquidglass.onemorethink.dev/docs/layout.md，它定义了这类页面的骨架与自检项。
 
+### 默认风格下的用度：该用满，不滥用
+
+Liquid Glass 的边界不是审美偏好，而是它**属于哪一层**：它是悬浮在内容之上的**功能层**，只给控件与导航，不给内容。Apple HIG 的两句原话是这条线的来源——*Don't use Liquid Glass in the content layer*，*Use Liquid Glass effects sparingly… limit these effects to the most important functional elements*（https://developer.apple.com/design/human-interface-guidelines/materials#Liquid-Glass）。
+
+| 层 | 放什么 | 用什么 |
+| --- | --- | --- |
+| 内容层 | 侧栏 / inspector / 内容区的底，列表行、表格、卡片、正文、页面背景 | 普通元素，自己的背景与边框 |
+| 功能层 | 顶栏工具条、tabs / 底部岛、按钮、选择器、输入、菜单、弹层、toast、slider / switch / checkbox | kit 的玻璃组件；这一层有控件就用 kit 对应动词的组件，不要一排里半玻璃半普通 |
+| 强调层 | 这一屏存在的那一个动作 | 至多一个 `GlassActionButton`，或一个 tinted 主按钮 |
+
+动手前先圈预算：把这一屏功能层的控件列出来，圈出配玻璃的 1–3 组和唯一的主操作，其余默认普通。
+
+**用满**：功能层就是玻璃的地盘，大方用。工具条用 `GlassButtonGroup` / `GlassButton`，分段用 `GlassTabs`，选择用 `GlassSelect` / `GlassMenu` / `GlassDropdownMenu`，浮层用 `GlassDialog` / `GlassPopover` / `GlassToaster`，输入用 `GlassInput` / `GlassSearch`，开关用 `Switch` / `Checkbox` / `RangeSlider`。该玻璃的那 1–3 组控件整组用 kit，比只给一半控件上玻璃更一致，也更接近 Apple。有东西可透的地方（滚动内容、图片、彩色内容之上）用 clear glass；底下是平的纯色面板时用 `material="tinted"` + `bg-*`——Apple 的 regular 变体：先保可读，再谈通透。
+
+**收手**：
+
+- **玻璃不进内容层**：面板 / 侧栏 / inspector 的底、列表行、表格行、卡片容器、正文底、整页背景都不加玻璃；`GlassCard` 只托少量内容，不做布局盒子。内容区里的 slider / switch / checkbox 本身是控件，不在此列。
+- **玻璃不叠玻璃**：`GlassCard` 里不再放一排 `GlassButton`，玻璃面板里不再套玻璃弹层。
+- **一屏只给最重要的功能元素**：顶栏一组导航 + 一个主操作 + 一两组高频控件到顶。列表每行一个玻璃按钮、每张卡片一个玻璃按钮、每个行内操作都套 `GlassButton`——都是滥用，改用普通按钮 / ghost / 文字链接 / 行内 `⋯` menu。
+- **玻璃不替层级打工**：布局、字号、留白拉不开层级时，不要指望玻璃救场。想象把玻璃换成普通灰按钮，页面还立得住，才算用对。
+- **动词只留给真实的状态变化**：合并、滑动、拉伸、展开只在控件状态真的变化时发生；不为「有玻璃」加 `sweepPage`、漂浮、循环动效。
+- **可读性**：玻璃上的文字用成对颜色（`bg-blue-600 text-white`）；clear glass 压在明亮繁杂的图上时，在它下面垫一层约 35% 的暗色 scrim。clear glass 只弯折它下面的 DOM——背景色、渐变、图片、文字、内联 SVG（阴影、伪元素、滤镜不算），底下没东西可透它只会是一颗灰药丸。
+
+其余固定要求：
+
 - **安装用原文，不自己实现**：按文档用 shadcn CLI 安装并固定版本（如 `shadcn@4.24.1`），不要 `@latest`；或从源码仓库原样复制组件文件。绝不重写、移植或「简化」引擎与着色器——观感取决于那套常量。
 - **只通过文档暴露的 props 与类名定制**：`className`、`bg-*`、`text-*`、`--glass-tint`，以及每行统一的 `size`。
-- **玻璃给控件，不给面板**：侧栏、inspector、内容区是普通元素加自己的背景与边框；`GlassCard` 只用来托少数内容，不做布局盒子。
 - **前提**：React 19、Tailwind CSS v4、`@/` 别名；该 kit 不含图标，需自备图标集（文档示例用 Hugeicons，任何内联 SVG 均可）。
-- **一屏一个 GlassActionButton**，留给这一屏存在的那一个动作；其余操作用 GlassButton、GlassButtonGroup 或 menu。
 
 用户点名了其他风格（如 m3e / M3 Expressive）时，按指定风格做，不和 LiquidGlass 混搭；项目已有 token、组件库与视觉语言时，沿用项目那一套。默认值只补「什么都没指定」的空缺。
 
@@ -221,7 +244,8 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
 - [ ] 侧栏、顶栏、tabbar 是否各司其职，还是在重复同一套导航？
 - [ ] 外壳是否撑满视口（`h-dvh`）、各面板是否各自滚动，没有在底部留洞？
 - [ ] 主区是否被侧栏 + 详情面板挤到只剩一条缝？
-- [ ] 用了指定风格时，风格是否只落在控件层，面板与内容区仍是普通元素？
+- [ ] 用了 LiquidGlass（默认或指定）时，玻璃是否只落在功能层（控件与导航），面板与内容区仍是普通元素？该玻璃的控件是否整组用满？
+- [ ] 有没有玻璃叠玻璃、每行/每张卡片一个玻璃按钮、把玻璃当装饰？把玻璃换成普通灰按钮，层级还立得住吗？
 - [ ] 圆角、阴影、边框是否在同类元素上一致？
 - [ ] 颜色是否只承担层级与状态语义？有装饰性颜色吗？
 - [ ] 浅底浅灰文字、无焦点环、disabled 与正常状态难分——三选一出现就修。
@@ -239,4 +263,4 @@ code, pre, kbd, samp { font-family: var(--font-mono); }
 4. 键盘走一遍：焦点顺序合理、焦点可见、能完成主任务吗？
 5. 断网/慢速/报错时会怎样？状态是否都被设计过？
 6. 和产品里其他页面对照，token、组件行为、语气是否一致？
-7. 用了 LiquidGlass：是否按 layout.md 过了一遍——一行一个高度、玻璃按钮间距 ≥ 8px、每屏至多一个 GlassActionButton、玻璃只给控件？
+7. 用了 LiquidGlass：是否按 layout.md 过了一遍——一行一个高度、玻璃按钮间距 ≥ 8px、每屏至多一个 GlassActionButton、玻璃只给控件？再对一遍用度——功能层该用的是否整组用满，内容层是否一处玻璃都没有？
